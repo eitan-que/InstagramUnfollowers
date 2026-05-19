@@ -352,7 +352,7 @@ export const Searching: FC<SearchingProps> = ({
               return (
                 <React.Fragment key={user.id}>
                   {showLetter && <div className="iu-letter">{letter}</div>}
-                  <label className={`iu-row${isSelected ? " is-selected" : ""}`}>
+                  <div className={`iu-row${isSelected ? " is-selected" : ""}`}>
                     <a
                       className="iu-row__avatar"
                       href={`/${user.username}`}
@@ -402,8 +402,9 @@ export const Searching: FC<SearchingProps> = ({
                       className="iu-checkbox iu-row__check"
                       checked={isSelected}
                       onChange={(e) => toggleUser(e.currentTarget.checked, user)}
+                      aria-label={`Select ${user.username} to unfollow`}
                     />
-                  </label>
+                  </div>
                 </React.Fragment>
               );
             })
