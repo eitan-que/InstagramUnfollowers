@@ -4,8 +4,6 @@ import "./styles.scss";
 
 import { User, UserNode } from "./model/user";
 import { Toast } from "./components/Toast";
-import { UserCheckIcon } from "./components/icons/UserCheckIcon";
-import { UserUncheckIcon } from "./components/icons/UserUncheckIcon";
 import { DEFAULT_TIME_BETWEEN_SEARCH_CYCLES,
   DEFAULT_TIME_BETWEEN_UNFOLLOWS,
   DEFAULT_TIME_TO_WAIT_AFTER_FIVE_SEARCH_CYCLES,
@@ -13,8 +11,9 @@ import { DEFAULT_TIME_BETWEEN_SEARCH_CYCLES,
 import {
   assertUnreachable,
   getCookie,
-  getCurrentPageUnfollowers,
-  getUsersForDisplay, sleep, unfollowUserUrlGenerator, urlGenerator,
+  sleep,
+  unfollowUserUrlGenerator,
+  urlGenerator,
 } from "./utils/utils";
 import { NotSearching } from "./components/NotSearching";
 import { State } from "./model/state";
@@ -161,56 +160,6 @@ function App() {
       setState({
         ...state,
         selectedResults: state.selectedResults.filter(result => result.id !== user.id),
-      });
-    }
-  };
-
-  const toggleAllUsers = (e: ChangeEvent<HTMLInputElement>) => {
-    if (state.status !== "scanning") {
-      return;
-    }
-    if (e.currentTarget.checked) {
-      setState({
-        ...state,
-        selectedResults: getUsersForDisplay(
-          state.results,
-          state.whitelistedResults,
-          state.currentTab,
-          state.searchTerm,
-          state.filter,
-        ),
-      });
-    } else {
-      setState({
-        ...state,
-        selectedResults: [],
-      });
-    }
-  };
-
-  // it will work the same as toggleAllUsers, but it will select everyone on the current page.
-  const toggleCurrentePageUsers = (e: ChangeEvent<HTMLInputElement>) => {
-    if (state.status !== "scanning") {
-      return;
-    }
-    if (e.currentTarget.checked) {
-      setState({
-        ...state,
-        selectedResults: getCurrentPageUnfollowers(
-          getUsersForDisplay(
-            state.results,
-            state.whitelistedResults,
-            state.currentTab,
-            state.searchTerm,
-            state.filter,
-          ),
-          state.page,
-        ),
-      });
-    } else {
-      setState({
-        ...state,
-        selectedResults: [],
       });
     }
   };
@@ -422,8 +371,6 @@ function App() {
         pauseScan={pauseScan}
         setState={setState}
         scanningPaused={scanningPaused}
-        UserCheckIcon={UserCheckIcon}
-        UserUncheckIcon={UserUncheckIcon}
         isSidebarOpen={isSidebarOpen}
         onCloseSidebar={() => setIsSidebarOpen(false)}
       ></Searching>;
@@ -434,8 +381,6 @@ function App() {
       markup = <Unfollowing
         state={state}
         handleUnfollowFilter={handleUnfollowFilter}
-        isSidebarOpen={isSidebarOpen}
-        onCloseSidebar={() => setIsSidebarOpen(false)}
       ></Unfollowing>;
       break;
 
@@ -445,24 +390,20 @@ function App() {
 
   return (
     <main id="main" role="main" className="iu">
-      <section className="overlay">
-        <Toolbar
-          state={state}
-          setState={setState}
-          isActiveProcess={isActiveProcess}
-          toggleAllUsers={toggleAllUsers}
-          toggleCurrentePageUsers={toggleCurrentePageUsers}
-          setTimings={setTimings}
-          currentTimings={timings}
-          whitelistedUsers={state.status === "scanning" ? state.whitelistedResults : loadWhitelist()}
-          onWhitelistUpdate={onWhitelistUpdate}
-          onToggleSidebar={() => setIsSidebarOpen(open => !open)}
-        ></Toolbar>
+      <Toolbar
+        state={state}
+        setState={setState}
+        isActiveProcess={isActiveProcess}
+        setTimings={setTimings}
+        currentTimings={timings}
+        whitelistedUsers={state.status === "scanning" ? state.whitelistedResults : loadWhitelist()}
+        onWhitelistUpdate={onWhitelistUpdate}
+        onToggleSidebar={() => setIsSidebarOpen(open => !open)}
+      />
 
-        {markup}
+      {markup}
 
-        {toast.show && <Toast show={toast.show} message={toast.text} onClose={() => setToast({ show: false })} />}
-      </section>
+      {toast.show && <Toast show={toast.show} message={toast.text} onClose={() => setToast({ show: false })} />}
     </main>
   );
 }

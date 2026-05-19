@@ -1,224 +1,125 @@
-import React, { ChangeEvent, useState } from "react";
+import React, { FC, useState } from "react";
 import { State } from "../model/state";
-import { assertUnreachable, copyListToClipboard, exportToCSV, exportToJSON, getCurrentPageUnfollowers, getUsersForDisplay } from "../utils/utils";
-import { SettingMenu } from "./SettingMenu";
-import { SettingIcon } from "./icons/SettingIcon";
 import { Timings } from "../model/timings";
-import { Logo } from "./icons/Logo";
 import { UserNode } from "../model/user";
+import { assertUnreachable } from "../utils/utils";
+import { SettingMenu } from "./SettingMenu";
+import { Logo, SearchIcon, SettingsIcon, FilterIcon } from "./icons/Icons";
 
-interface ToolBarProps {
-  isActiveProcess: boolean;
-  state: State;
-  setState: (state: State) => void;
-  toggleAllUsers: (e: ChangeEvent<HTMLInputElement>) => void;
-  toggleCurrentePageUsers: (e: ChangeEvent<HTMLInputElement>) => void;
-  currentTimings: Timings;
-  setTimings: (timings: Timings) => void;
-  whitelistedUsers: readonly UserNode[];
-  onWhitelistUpdate: (users: readonly UserNode[]) => void;
-  onToggleSidebar: () => void;
+interface ToolbarProps {
+  readonly state: State;
+  readonly setState: (state: State) => void;
+  readonly isActiveProcess: boolean;
+  readonly currentTimings: Timings;
+  readonly setTimings: (timings: Timings) => void;
+  readonly whitelistedUsers: readonly UserNode[];
+  readonly onWhitelistUpdate: (users: readonly UserNode[]) => void;
+  readonly onToggleSidebar: () => void;
 }
 
-export const Toolbar = ({
-  isActiveProcess,
+export const Toolbar: FC<ToolbarProps> = ({
   state,
   setState,
-  toggleAllUsers,
-  toggleCurrentePageUsers,
+  isActiveProcess,
   currentTimings,
   setTimings,
   whitelistedUsers,
   onWhitelistUpdate,
   onToggleSidebar,
-}: ToolBarProps) => {
+}) => {
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
-  const [setingMenu, setSettingMenu] = useState(false);
+  const onBrandClick = () => {
+    if (isActiveProcess) {
+      return;
+    }
+    switch (state.status) {
+      case "initial":
+        if (confirm("Go back to Instagram?")) {
+          location.reload();
+        }
+        return;
+      case "scanning":
+      case "unfollowing":
+        setState({ status: "initial" });
+        return;
+      default:
+        assertUnreachable(state);
+    }
+  };
+
+  const onSearch = (value: string) => {
+    switch (state.status) {
+      case "initial":
+        return;
+      case "scanning":
+        setState({ ...state, searchTerm: value });
+        return;
+      case "unfollowing":
+        setState({ ...state, searchTerm: value });
+        return;
+      default:
+        assertUnreachable(state);
+    }
+  };
 
   return (
-    <header className="app-header">
-      {isActiveProcess && (
-        <div 
-          className="progressbar" 
-          style={{ '--progress-width': `${state.status !== 'initial' ? state.percentage : 0}%` } as React.CSSProperties}
-        />
-      )}
-      <div className="app-header-content">
-        {state.status !== "initial" && (
+    <header className="iu-header">
+      <div className="iu-header__inner">
+        {state.status === "scanning" && (
           <button
-            className="sidebar-toggle"
+            className="iu-iconbtn iu-header__menu"
             onClick={onToggleSidebar}
-            aria-label="Toggle filters and controls"
-            title="Filters & controls"
+            aria-label="Open filters and controls"
           >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <rect x="3" y="5" width="18" height="2.4" rx="1.2" />
-              <rect x="3" y="10.8" width="18" height="2.4" rx="1.2" />
-              <rect x="3" y="16.6" width="18" height="2.4" rx="1.2" />
-            </svg>
+            <FilterIcon size={20} />
           </button>
         )}
-        <div
-          className="logo"
-          onClick={() => {
-            if (isActiveProcess) {
-              // Avoid resetting state while active process.
-              return;
-            }
-            switch (state.status) {
-              case "initial":
-                if (confirm("Go back to Instagram?")) {
-                  location.reload();
-                }
-                break;
 
-              case "scanning":
-              case "unfollowing":
-                setState({
-                  status: "initial",
-                });
-            }
-          }}
-        >
+        <button className="iu-brand" onClick={onBrandClick} title="Back to start">
           <Logo />
-          <div className="logo-text">
-            <span>Instagram</span>
-            <span>Unfollowers</span>
-          </div>
-        </div>
-        <button
-          className="copy-list"
-          onClick={() => {
-            switch (state.status) {
-              case "scanning":
-                return copyListToClipboard(
-                  getUsersForDisplay(
-                    state.results,
-                    state.whitelistedResults,
-                    state.currentTab,
-                    state.searchTerm,
-                    state.filter,
-                  ),
-                );
-              case "initial":
-              case "unfollowing":
-                return;
-              default:
-                assertUnreachable(state);
-            }
-          }}
-          disabled={state.status === "initial"}
-        >
-          Copy List
+          <span className="iu-brand__name">Unfollowers</span>
         </button>
-        <button
-          className="copy-list"
-          title="Export to JSON"
-          onClick={() => {
-            if (state.status === "scanning") {
-              exportToJSON(getUsersForDisplay(state.results, state.whitelistedResults, state.currentTab, state.searchTerm, state.filter));
-            }
-          }}
-          disabled={state.status !== "scanning"}
-        >
-          JSON
-        </button>
-        <button
-          className="copy-list"
-          title="Export to CSV"
-          onClick={() => {
-            if (state.status === "scanning") {
-              exportToCSV(getUsersForDisplay(state.results, state.whitelistedResults, state.currentTab, state.searchTerm, state.filter));
-            }
-          }}
-          disabled={state.status !== "scanning"}
-        >
-          CSV
-        </button>
-        {
-          state.status === "initial" && <SettingIcon onClickLogo={() => { setSettingMenu(true); }} />
-        }
-        <input
-          type="text"
-          className="search-bar"
-          placeholder="Search..."
-          disabled={state.status === "initial"}
-          value={state.status === "initial" ? "" : state.searchTerm}
-          onChange={e => {
-            switch (state.status) {
-              case "initial":
-                return;
-              case "scanning":
-                return setState({
-                  ...state,
-                  searchTerm: e.currentTarget.value,
-                });
-              case "unfollowing":
-                return setState({
-                  ...state,
-                  searchTerm: e.currentTarget.value,
-                });
-              default:
-                assertUnreachable(state);
-            }
-          }}
-        />
-        {state.status === "scanning" && (
-          <input
-            title="Select all on this page"
-            type="checkbox"
-            // Avoid allowing to select all before scan completed to avoid confusion
-            // regarding what exactly is selected while scanning in progress.
-            disabled={state.percentage < 100}
-            checked={
-              (() => {
-                const displayed = getUsersForDisplay(state.results, state.whitelistedResults, state.currentTab, state.searchTerm, state.filter);
-                const pageUsers = getCurrentPageUnfollowers(displayed, state.page);
-                // Fix: Check if pageUsers is not empty and all are selected
-                // Previous logic didn't account for empty page or partial selections correctly
-                return pageUsers.length > 0 && pageUsers.every(u => state.selectedResults.some(s => s.id === u.id));
-              })()
-            }
-            className="toggle-all-checkbox"
-            // Fix: Changed from onClick to onChange for proper React checkbox handling
-            // onClick doesn't trigger reliably for controlled checkboxes
-            onChange={toggleCurrentePageUsers}
-          />
+
+        {state.status !== "initial" && (
+          <label className="iu-search">
+            <SearchIcon size={17} className="iu-search__icon" />
+            <input
+              type="text"
+              className="iu-search__input"
+              placeholder="Search name or username"
+              value={state.searchTerm}
+              onChange={(e) => onSearch(e.currentTarget.value)}
+            />
+          </label>
         )}
-        {state.status === "scanning" && (
-          <input
-            title="Select all"
-            type="checkbox"
-            // Avoid allowing to select all before scan completed to avoid confusion
-            // regarding what exactly is selected while scanning in progress.
-            disabled={state.percentage < 100}
-            checked={
-              state.selectedResults.length ===
-              getUsersForDisplay(
-                state.results,
-                state.whitelistedResults,
-                state.currentTab,
-                state.searchTerm,
-                state.filter,
-              ).length
-            }
-            className="toggle-all-checkbox"
-            // Fix: Changed from onClick to onChange for proper React checkbox handling
-            // onClick doesn't trigger reliably for controlled checkboxes
-            onChange={toggleAllUsers}
-          />
+
+        {state.status === "initial" && (
+          <button
+            className="iu-iconbtn iu-header__settings"
+            onClick={() => setSettingsOpen(true)}
+            aria-label="Settings"
+          >
+            <SettingsIcon size={20} />
+          </button>
         )}
       </div>
-      {(setingMenu) &&
+
+      {isActiveProcess && state.status !== "initial" && (
+        <div className="iu-header__progress" role="progressbar" aria-valuenow={state.percentage}>
+          <span style={{ width: `${state.percentage}%` }} />
+        </div>
+      )}
+
+      {settingsOpen && (
         <SettingMenu
-          setSettingState={setSettingMenu}
+          setSettingState={setSettingsOpen}
           currentTimings={currentTimings}
           setTimings={setTimings}
           whitelistedUsers={whitelistedUsers}
           onWhitelistUpdate={onWhitelistUpdate}
-        ></SettingMenu>
-      }
-
+        />
+      )}
     </header>
   );
 };
