@@ -16,11 +16,11 @@
 @keyframes iu-toast-in {
   from {
     opacity: 0;
-    transform: translateX(-50%) translateY(14px);
+    transform: translateY(14px);
   }
   to {
     opacity: 1;
-    transform: translateX(-50%) translateY(0);
+    transform: translateY(0);
   }
 }
 
@@ -54,25 +54,25 @@ html body {
 }
 
 html .iu {
-  /* --- design tokens --- */
+  /* --- design tokens (Instagram-native dark) --- */
   --bg: #000000;
   --surface: #121212;
-  --surface-2: #1c1c1e;
-  --surface-3: #2c2c2e;
-  --line: rgba(255, 255, 255, 0.1);
-  --line-2: rgba(255, 255, 255, 0.18);
-  --text: #f4f4f5;
-  --text-2: #9e9ea4;
-  --text-3: #6a6a70;
+  --surface-2: #1a1a1a;
+  --surface-3: #262626;
+  --line: #262626;
+  --line-2: #363636;
+  --text: #fafafa;
+  --text-2: #a8a8a8;
+  --text-3: #737373;
   --blue: #0095f6;
-  --blue-press: #1aa1ff;
+  --blue-press: #1aa1f7;
   --red: #ed4956;
-  --red-press: #f5636f;
-  --green: #4cc76b;
-  --gold: #f5c518;
-  --grad: linear-gradient(105deg, #9b3fc4 0%, #e1306c 52%, #f9923a 100%);
-  --radius: 16px;
-  --radius-sm: 10px;
+  --red-press: #f15c68;
+  --green: #2ed573;
+  --gold: #ffce47;
+  --grad: linear-gradient(45deg, #feda75 0%, #fa7e1e 22%, #d62976 50%, #962fbf 74%, #4f5bd5 100%);
+  --radius: 14px;
+  --radius-sm: 8px;
 
   box-sizing: border-box;
   position: relative;
@@ -169,13 +169,13 @@ html .iu {
     align-items: center;
     justify-content: center;
     gap: 8px;
-    padding: 10px 16px;
+    padding: 9px 16px;
     font-size: 14px;
     font-weight: 600;
     border-radius: var(--radius-sm);
     color: var(--text);
     background: var(--surface-3);
-    transition: background-color 0.15s ease, transform 0.05s ease, opacity 0.15s ease, filter 0.15s ease;
+    transition: background-color 0.15s ease, transform 0.05s ease, opacity 0.15s ease;
     white-space: nowrap;
   }
 
@@ -190,11 +190,11 @@ html .iu {
 
   .iu-btn--primary {
     color: #fff;
-    background: var(--grad);
+    background: var(--blue);
   }
 
   .iu-btn--primary:not(:disabled):hover {
-    filter: brightness(1.08);
+    background: var(--blue-press);
   }
 
   .iu-btn--soft {
@@ -335,9 +335,7 @@ html .iu {
     position: sticky;
     top: 0;
     z-index: 100;
-    background: rgba(0, 0, 0, 0.72);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
+    background: var(--bg);
     border-bottom: 1px solid var(--line);
   }
 
@@ -380,7 +378,7 @@ html .iu {
 
   .iu-brand__name {
     font-size: 18px;
-    font-weight: 800;
+    font-weight: 700;
     letter-spacing: -0.02em;
   }
 
@@ -404,17 +402,16 @@ html .iu {
     align-items: center;
     gap: 8px;
     flex: 1;
-    max-width: 400px;
-    height: 38px;
+    max-width: 380px;
+    height: 36px;
     padding: 0 12px;
     border-radius: var(--radius-sm);
-    background: var(--surface-2);
+    background: var(--surface-3);
     border: 1px solid transparent;
-    transition: border-color 0.15s ease, background-color 0.15s ease;
+    transition: border-color 0.15s ease;
   }
 
   .iu-search:focus-within {
-    background: var(--surface);
     border-color: var(--line-2);
   }
 
@@ -465,7 +462,7 @@ html .iu {
   .iu-landing__title {
     margin-top: 24px;
     font-size: 27px;
-    font-weight: 800;
+    font-weight: 700;
     letter-spacing: -0.025em;
     line-height: 1.2;
   }
@@ -636,7 +633,7 @@ html .iu {
     flex-shrink: 0;
     border-radius: 50%;
     border: 2px solid var(--line-2);
-    border-top-color: #e1306c;
+    border-top-color: var(--blue);
     animation: iu-spin 0.7s linear infinite;
   }
 
@@ -658,7 +655,7 @@ html .iu {
   .iu-metric strong {
     display: block;
     font-size: 26px;
-    font-weight: 800;
+    font-weight: 700;
     letter-spacing: -0.02em;
     line-height: 1.1;
   }
@@ -674,8 +671,7 @@ html .iu {
   }
 
   .iu-metric--accent {
-    border-color: rgba(225, 48, 108, 0.4);
-    background: linear-gradient(160deg, rgba(225, 48, 108, 0.14), rgba(28, 28, 30, 0.2));
+    border-color: var(--line-2);
   }
 
   .iu-metric--accent strong {
@@ -787,7 +783,7 @@ html .iu {
   .iu-letter {
     padding: 16px 12px 6px;
     font-size: 12px;
-    font-weight: 800;
+    font-weight: 700;
     letter-spacing: 1px;
     color: var(--text-3);
   }
@@ -795,9 +791,9 @@ html .iu {
   .iu-row {
     display: flex;
     align-items: center;
-    gap: 13px;
-    padding: 9px 12px;
-    border-radius: 14px;
+    gap: 12px;
+    padding: 8px 10px;
+    border-radius: 10px;
     cursor: pointer;
     transition: background-color 0.12s ease;
   }
@@ -807,14 +803,13 @@ html .iu {
   }
 
   .iu-row.is-selected {
-    background: linear-gradient(90deg, rgba(225, 48, 108, 0.16), rgba(225, 48, 108, 0.05));
-    box-shadow: inset 3px 0 0 #e1306c;
+    background: rgba(0, 149, 246, 0.1);
   }
 
   .iu-row__avatar {
     flex-shrink: 0;
-    width: 54px;
-    height: 54px;
+    width: 44px;
+    height: 44px;
     border-radius: 50%;
     overflow: hidden;
     background: var(--surface-3);
@@ -953,13 +948,13 @@ html .iu {
 
   .iu-progresscard__head h2 {
     font-size: 20px;
-    font-weight: 800;
+    font-weight: 700;
     letter-spacing: -0.02em;
   }
 
   .iu-progresscard__count {
     font-size: 22px;
-    font-weight: 800;
+    font-weight: 700;
   }
 
   .iu-progresscard__count em {
@@ -1083,9 +1078,7 @@ html .iu {
     align-items: center;
     justify-content: center;
     padding: 20px;
-    background: rgba(0, 0, 0, 0.72);
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
+    background: rgba(0, 0, 0, 0.65);
     animation: iu-fade-in 0.18s ease;
   }
 
@@ -1113,7 +1106,7 @@ html .iu {
 
   .iu-modal__head h3 {
     font-size: 18px;
-    font-weight: 800;
+    font-weight: 700;
   }
 
   .iu-modal__body {
@@ -1299,21 +1292,24 @@ html .iu {
   }
 
   /* --- toast --- */
+  /* Pinned 16px from each edge, then capped + centered on wide screens —
+     so on mobile it spans the full width minus a small margin. */
   .iu-toast {
     position: fixed;
-    left: 50%;
+    left: 16px;
+    right: 16px;
     bottom: 24px;
+    margin: 0 auto;
+    max-width: 440px;
     z-index: 260;
     display: flex;
     align-items: center;
     gap: 11px;
-    max-width: min(440px, calc(100vw - 32px));
     padding: 12px 14px;
-    background: var(--surface-2);
+    background: var(--surface-3);
     border: 1px solid var(--line-2);
     border-radius: 13px;
     box-shadow: 0 14px 44px rgba(0, 0, 0, 0.55);
-    transform: translateX(-50%);
     animation: iu-toast-in 0.3s ease;
   }
 
@@ -1482,8 +1478,8 @@ html .iu {
     }
 
     .iu-row__avatar {
-      width: 48px;
-      height: 48px;
+      width: 40px;
+      height: 40px;
     }
 
     .iu-modal__body {

@@ -1,34 +1,23 @@
-import React, { FC, useState } from "react";
+import React, { FC } from "react";
 import { State } from "../model/state";
-import { Timings } from "../model/timings";
-import { UserNode } from "../model/user";
 import { assertUnreachable } from "../utils/utils";
-import { SettingMenu } from "./SettingMenu";
-import { Logo, SearchIcon, SettingsIcon, FilterIcon } from "./icons/Icons";
+import { FilterIcon, Logo, SearchIcon, SettingsIcon } from "./icons/Icons";
 
 interface ToolbarProps {
   readonly state: State;
   readonly setState: (state: State) => void;
   readonly isActiveProcess: boolean;
-  readonly currentTimings: Timings;
-  readonly setTimings: (timings: Timings) => void;
-  readonly whitelistedUsers: readonly UserNode[];
-  readonly onWhitelistUpdate: (users: readonly UserNode[]) => void;
   readonly onToggleSidebar: () => void;
+  readonly onOpenSettings: () => void;
 }
 
 export const Toolbar: FC<ToolbarProps> = ({
   state,
   setState,
   isActiveProcess,
-  currentTimings,
-  setTimings,
-  whitelistedUsers,
-  onWhitelistUpdate,
   onToggleSidebar,
+  onOpenSettings,
 }) => {
-  const [settingsOpen, setSettingsOpen] = useState(false);
-
   const onBrandClick = () => {
     if (isActiveProcess) {
       return;
@@ -97,7 +86,7 @@ export const Toolbar: FC<ToolbarProps> = ({
         {state.status === "initial" && (
           <button
             className="iu-iconbtn iu-header__settings"
-            onClick={() => setSettingsOpen(true)}
+            onClick={onOpenSettings}
             aria-label="Settings"
           >
             <SettingsIcon size={20} />
@@ -109,16 +98,6 @@ export const Toolbar: FC<ToolbarProps> = ({
         <div className="iu-header__progress" role="progressbar" aria-valuenow={state.percentage}>
           <span style={{ width: `${state.percentage}%` }} />
         </div>
-      )}
-
-      {settingsOpen && (
-        <SettingMenu
-          setSettingState={setSettingsOpen}
-          currentTimings={currentTimings}
-          setTimings={setTimings}
-          whitelistedUsers={whitelistedUsers}
-          onWhitelistUpdate={onWhitelistUpdate}
-        />
       )}
     </header>
   );

@@ -20,6 +20,7 @@ import { State } from "./model/state";
 import { Searching } from "./components/Searching";
 import { Toolbar } from "./components/Toolbar";
 import { Unfollowing } from "./components/Unfollowing";
+import { SettingMenu } from "./components/SettingMenu";
 import { Timings } from "./model/timings";
 import { loadWhitelist, saveWhitelist, loadTimings, saveTimings } from "./utils/whitelist-manager";
 
@@ -42,6 +43,10 @@ function App() {
 
   // Controls the off-canvas controls drawer used on mobile / narrow screens.
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+
+  // Settings modal. Rendered at the app root (not inside the header) so its
+  // fixed positioning resolves against the viewport.
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   const [timings, setTimings] = useState<Timings>(() => {
     const storedTimings = loadTimings();
@@ -394,16 +399,23 @@ function App() {
         state={state}
         setState={setState}
         isActiveProcess={isActiveProcess}
-        setTimings={setTimings}
-        currentTimings={timings}
-        whitelistedUsers={state.status === "scanning" ? state.whitelistedResults : loadWhitelist()}
-        onWhitelistUpdate={onWhitelistUpdate}
         onToggleSidebar={() => setIsSidebarOpen(open => !open)}
+        onOpenSettings={() => setSettingsOpen(true)}
       />
 
       {markup}
 
       {toast.show && <Toast show={toast.show} message={toast.text} onClose={() => setToast({ show: false })} />}
+
+      {settingsOpen && (
+        <SettingMenu
+          setSettingState={setSettingsOpen}
+          currentTimings={timings}
+          setTimings={setTimings}
+          whitelistedUsers={state.status === "scanning" ? state.whitelistedResults : loadWhitelist()}
+          onWhitelistUpdate={onWhitelistUpdate}
+        />
+      )}
     </main>
   );
 }
