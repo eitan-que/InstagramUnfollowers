@@ -1,31 +1,97 @@
-import React, { useState } from "react";
-import { Timings } from "../model/timings";
-import { UserNode } from "../model/user";
-import { WhitelistManager } from "./WhitelistManager";
-import { DEFAULT_USERS_PER_SEARCH_CYCLE } from "../constants/constants";
+import React, { FC, useEffect, useRef, useState } from 'react';
+import { Timings } from '../model/timings';
+import { UserNode } from '../model/user';
+import { WhitelistManager } from './WhitelistManager';
+import { CloseIcon } from './icons/Icons';
+import { DEFAULT_USERS_PER_SEARCH_CYCLE } from '../constants/constants';
+
+const FOCUSABLE_SELECTOR = [
+  'a[href]',
+  'button:not([disabled])',
+  'input:not([disabled])',
+  '[tabindex]:not([tabindex="-1"])',
+].join(',');
 
 interface SettingMenuProps {
-  setSettingState: (state: boolean) => void;
-  currentTimings: Timings;
-  setTimings: (timings: Timings) => void;
-  whitelistedUsers: readonly UserNode[];
-  onWhitelistUpdate: (users: readonly UserNode[]) => void;
+  readonly setSettingState: (state: boolean) => void;
+  readonly currentTimings: Timings;
+  readonly setTimings: (timings: Timings) => void;
+  readonly whitelistedUsers: readonly UserNode[];
+  readonly onWhitelistUpdate: (users: readonly UserNode[]) => void;
 }
 
-export const SettingMenu = ({
+export const SettingMenu: FC<SettingMenuProps> = ({
   setSettingState,
   currentTimings,
   setTimings,
   whitelistedUsers,
   onWhitelistUpdate,
-}: SettingMenuProps) => {
-  const [timeBetweenSearchCycles, setTimeBetweenSearchCycles] = useState(currentTimings.timeBetweenSearchCycles);
-  const [timeToWaitAfterFiveSearchCycles, setTimeToWaitAfterFiveSearchCycles] = useState(currentTimings.timeToWaitAfterFiveSearchCycles);
+}) => {
+  const [timeBetweenSearchCycles, setTimeBetweenSearchCycles] = useState(
+    currentTimings.timeBetweenSearchCycles,
+  );
+  const [timeToWaitAfterFiveSearchCycles, setTimeToWaitAfterFiveSearchCycles] = useState(
+    currentTimings.timeToWaitAfterFiveSearchCycles,
+  );
   const [timeBetweenUnfollows, setTimeBetweenUnfollows] = useState(currentTimings.timeBetweenUnfollows);
-  const [timeToWaitAfterFiveUnfollows, setTimeToWaitAfterFiveUnfollows] = useState(currentTimings.timeToWaitAfterFiveUnfollows);
-  const [usersPerSearchCycle, setUsersPerSearchCycle] = useState(currentTimings.usersPerSearchCycle ?? DEFAULT_USERS_PER_SEARCH_CYCLE);
+  const [timeToWaitAfterFiveUnfollows, setTimeToWaitAfterFiveUnfollows] = useState(
+    currentTimings.timeToWaitAfterFiveUnfollows,
+  );
+  const [usersPerSearchCycle, setUsersPerSearchCycle] = useState(
+    currentTimings.usersPerSearchCycle ?? DEFAULT_USERS_PER_SEARCH_CYCLE,
+  );
 
-  const handleSave = (event: any) => {
+  const close = () => setSettingState(false);
+  const dialogRef = useRef<HTMLFormElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) {
+      return;
+    }
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    closeButtonRef.current?.focus();
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setSettingState(false);
+        return;
+      }
+      if (event.key !== 'Tab') {
+        return;
+      }
+
+      const focusable = Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR))
+        .filter(element => element.offsetParent !== null);
+      if (focusable.length === 0) {
+        event.preventDefault();
+        dialog.focus();
+        return;
+      }
+
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && (document.activeElement === first || document.activeElement === dialog)) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [setSettingState]);
+
+  const handleSave = (event: React.FormEvent) => {
     event.preventDefault();
     setTimings({
       timeBetweenSearchCycles,
@@ -37,119 +103,125 @@ export const SettingMenu = ({
     setSettingState(false);
   };
 
-  // @ts-ignore
-  const handleInputChange = (event: any, setter: (value: number) => void) => {
-
-    const value = Number(event?.target?.value);
-    setter(value);
-  };
-
   return (
-    <form onSubmit={handleSave}>
-      <div className="backdrop">
-        <div className="setting-menu">
-          {/* Settings Module */}
-          <div className="settings-module">
-            <div className="module-header">
-              <h3>Settings</h3>
-            </div>
+    <div className='iu-modal-overlay' onClick={close}>
+      <form
+        ref={dialogRef}
+        className='iu-modal'
+        role='dialog'
+        aria-modal='true'
+        aria-labelledby='iu-settings-title'
+        tabIndex={-1}
+        onClick={e => e.stopPropagation()}
+        onSubmit={handleSave}
+      >
+        <header className='iu-modal__head'>
+          <h3 id='iu-settings-title'>Settings</h3>
+          <button
+            ref={closeButtonRef}
+            type='button'
+            className='iu-iconbtn'
+            onClick={close}
+            aria-label='Close settings'
+          >
+            <CloseIcon size={18} />
+          </button>
+        </header>
 
-            <div className="settings-content">
-              <div className="row">
-                <label className="minimun-width">Default time between search cycles</label>
+        <div className='iu-modal__body'>
+          <section className='iu-fields'>
+            <h4 className='iu-section-title'>Scan &amp; unfollow timing</h4>
+
+            <label className='iu-field'>
+              <span className='iu-field__label'>Time between search cycles</span>
+              <span className='iu-field__control'>
                 <input
-                  type="number"
-                  id="searchCycles"
-                  name="searchCycles"
+                  type='number'
                   min={500}
                   max={999999}
                   value={timeBetweenSearchCycles}
-                  onChange={(e) => handleInputChange(e, setTimeBetweenSearchCycles)}
+                  onChange={e => setTimeBetweenSearchCycles(Number(e.currentTarget.value))}
                 />
-                <label className="margin-between-input-and-label">(ms)</label>
-              </div>
+                <em>ms</em>
+              </span>
+            </label>
 
-              <div className="row">
-                <label className="minimun-width">Default time to wait after five search cycles</label>
+            <label className='iu-field'>
+              <span className='iu-field__label'>Wait after five search cycles</span>
+              <span className='iu-field__control'>
                 <input
-                  type="number"
-                  id="fiveSearchCycles"
-                  name="fiveSearchCycles"
+                  type='number'
                   min={4000}
                   max={999999}
                   value={timeToWaitAfterFiveSearchCycles}
-                  onChange={(e) => handleInputChange(e, setTimeToWaitAfterFiveSearchCycles)}
+                  onChange={e => setTimeToWaitAfterFiveSearchCycles(Number(e.currentTarget.value))}
                 />
-                <label className="margin-between-input-and-label">(ms)</label>
-              </div>
+                <em>ms</em>
+              </span>
+            </label>
 
-              <div className="row">
-                <label className="minimun-width">Default time between unfollows</label>
+            <label className='iu-field'>
+              <span className='iu-field__label'>Time between unfollows</span>
+              <span className='iu-field__control'>
                 <input
-                  type="number"
-                  id="timeBetweenUnfollow"
-                  name="timeBetweenUnfollow"
+                  type='number'
                   min={1000}
                   max={999999}
                   value={timeBetweenUnfollows}
-                  onChange={(e) => handleInputChange(e, setTimeBetweenUnfollows)}
+                  onChange={e => setTimeBetweenUnfollows(Number(e.currentTarget.value))}
                 />
-                <label className="margin-between-input-and-label">(ms)</label>
-              </div>
+                <em>ms</em>
+              </span>
+            </label>
 
-              <div className="row">
-                <label className="minimun-width">Default time to wait after five unfollows</label>
+            <label className='iu-field'>
+              <span className='iu-field__label'>Wait after five unfollows</span>
+              <span className='iu-field__control'>
                 <input
-                  type="number"
-                  id="timeAfterFiveUnfollows"
-                  name="timeAfterFiveUnfollows"
+                  type='number'
                   min={70000}
                   max={999999}
                   value={timeToWaitAfterFiveUnfollows}
-                  onChange={(e) => handleInputChange(e, setTimeToWaitAfterFiveUnfollows)}
+                  onChange={e => setTimeToWaitAfterFiveUnfollows(Number(e.currentTarget.value))}
                 />
-                <label className="margin-between-input-and-label">(ms)</label>
-              </div>
+                <em>ms</em>
+              </span>
+            </label>
 
-              <div className="row">
-                <label className="minimun-width">Users fetched per request (count)</label>
+            <label className='iu-field'>
+              <span className='iu-field__label'>Users fetched per request</span>
+              <span className='iu-field__control'>
                 <input
-                  type="number"
-                  id="usersPerSearchCycle"
-                  name="usersPerSearchCycle"
+                  type='number'
                   min={1}
                   max={200}
                   value={usersPerSearchCycle}
-                  onChange={(e) => handleInputChange(e, setUsersPerSearchCycle)}
+                  onChange={e => setUsersPerSearchCycle(Number(e.currentTarget.value))}
                 />
-                <label className="margin-between-input-and-label">(users)</label>
-              </div>
+                <em>users</em>
+              </span>
+            </label>
 
-              <div className="warning-container">
-                <h3 className="warning"><b>WARNING:</b> Modifying these settings can lead to your account being banned.</h3>
-                <h3 className="warning">USE IT AT YOUR OWN RISK!!!!</h3>
-              </div>
+            <div className='iu-callout iu-callout--warn'>
+              <strong>Warning —</strong> aggressive timing can get your account temporarily blocked
+              or banned. Change these values at your own risk.
             </div>
-          </div>
+          </section>
 
-          {/* Divider */}
-          <hr className="module-divider" />
+          <hr className='iu-divider' />
 
-          {/* Whitelist Management Module */}
-          <div className="whitelist-module">
-            <WhitelistManager
-              whitelistedUsers={whitelistedUsers}
-              onWhitelistUpdate={onWhitelistUpdate}
-            />
-          </div>
-
-          {/* Action Buttons */}
-          <div className="btn-container">
-            <button className="btn" type="button" onClick={() => setSettingState(false)}>Cancel</button>
-            <button className="btn" type="submit">Save</button>
-          </div>
+          <WhitelistManager whitelistedUsers={whitelistedUsers} onWhitelistUpdate={onWhitelistUpdate} />
         </div>
-      </div>
-    </form>
+
+        <footer className='iu-modal__foot'>
+          <button type='button' className='iu-btn iu-btn--soft' onClick={close}>
+            Cancel
+          </button>
+          <button type='submit' className='iu-btn iu-btn--primary'>
+            Save changes
+          </button>
+        </footer>
+      </form>
+    </div>
   );
 };

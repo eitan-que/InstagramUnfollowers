@@ -1,43 +1,23 @@
-import React from 'react';
+import React, { FC } from 'react';
+import { Logo, SearchIcon } from './icons/Icons';
 
 interface NotSearchingProps {
-  onScan?: () => void;
+  readonly onScan?: () => void;
 }
 
-export const NotSearching = ({onScan}: NotSearchingProps) => (
-  <section className="launch-screen">
-    <div className="launch-copy">
-      <span className="eyebrow">Local account audit</span>
-      <h1>Find the follows that do not follow back.</h1>
-      <p>
-        Scan your Instagram follows, review risk signals, protect whitelisted accounts,
-        and act only on the users you select.
+export const NotSearching: FC<NotSearchingProps> = ({ onScan }) => (
+  <div className='iu-landing'>
+    <div className='iu-landing__card'>
+      <Logo className='iu-landing__mark' />
+      <h1 className='iu-landing__title'>See who doesn&apos;t follow you back</h1>
+      <p className='iu-landing__subtitle'>
+        Scan your following list, review the non-followers, and clean things up in a few taps.
       </p>
-      <div className="launch-actions">
-        <button className="run-scan" onClick={onScan}>
-          Run Scan
-        </button>
-        <span className="launch-note">Runs in this browser session only</span>
-      </div>
+      <button className='iu-btn iu-btn--primary iu-landing__cta' onClick={onScan}>
+        <SearchIcon size={19} />
+        Start scan
+      </button>
+      <p className='iu-landing__note'>Runs entirely in your browser — nothing is sent anywhere.</p>
     </div>
-    <div className="launch-panel" aria-hidden="true">
-      <div className="scan-orbit">
-        <span />
-        <span />
-        <span />
-      </div>
-      <div className="signal-card primary">
-        <span>Ready</span>
-        <strong>0%</strong>
-      </div>
-      <div className="signal-card">
-        <span>Protected</span>
-        <strong>Whitelist</strong>
-      </div>
-      <div className="signal-card accent">
-        <span>Review</span>
-        <strong>Select first</strong>
-      </div>
-    </div>
-  </section>
+  </div>
 );

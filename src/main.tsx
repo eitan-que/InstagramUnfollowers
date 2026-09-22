@@ -1,11 +1,10 @@
-import React, { ChangeEvent, useEffect, useState } from "react";
-import { render } from "react-dom";
-import "./styles.scss";
+import React, { ChangeEvent, useCallback, useEffect, useRef, useState } from 'react';
+import { render } from 'preact';
+import './styles.scss';
 
-import { Typename, UserNode } from "./model/user";
-import { Toast } from "./components/Toast";
-import { UserCheckIcon } from "./components/icons/UserCheckIcon";
-import { UserUncheckIcon } from "./components/icons/UserUncheckIcon";
+import { Typename, UserNode } from './model/user';
+import { Toast } from './components/Toast';
+import { SettingMenu } from './components/SettingMenu';
 import {
   DEFAULT_TIME_BETWEEN_SEARCH_CYCLES,
   DEFAULT_TIME_BETWEEN_UNFOLLOWS,
@@ -15,7 +14,7 @@ import {
   FOLLOWERS_PAGE_SAFETY_LIMIT,
   FOLLOWING_PAGE_SAFETY_LIMIT,
   INSTAGRAM_HOSTNAME,
-} from "./constants/constants";
+} from './constants/constants';
 import {
   assertUnreachable,
   fetchFriendshipsPage,
@@ -27,16 +26,16 @@ import {
   rawFriendshipUserToUserNode,
   sleep,
   unfollowUserUrlGenerator,
-} from "./utils/utils";
-import { NotSearching } from "./components/NotSearching";
-import { State } from "./model/state";
-import { Searching } from "./components/Searching";
-import { Toolbar } from "./components/Toolbar";
-import { Unfollowing } from "./components/Unfollowing";
-import { Timings } from "./model/timings";
-import { loadTimings, loadWhitelist, saveTimings, saveWhitelist } from "./utils/whitelist-manager";
+} from './utils/utils';
+import { NotSearching } from './components/NotSearching';
+import { State } from './model/state';
+import { Searching } from './components/Searching';
+import { Toolbar } from './components/Toolbar';
+import { Unfollowing } from './components/Unfollowing';
+import { Timings } from './model/timings';
+import { loadTimings, loadWhitelist, saveTimings, saveWhitelist } from './utils/whitelist-manager';
 
-const LOCAL_PREVIEW_HOSTS = new Set(["localhost", "127.0.0.1", "::1"]);
+const LOCAL_PREVIEW_HOSTS = new Set(['localhost', '127.0.0.1', '::1']);
 const isLocalPreview = LOCAL_PREVIEW_HOSTS.has(location.hostname);
 
 const _avatarUrl = (seed: string): string =>
@@ -73,37 +72,29 @@ const _createPreviewUser = (
 });
 
 const _getPreviewUsers = (): readonly UserNode[] => [
-  _createPreviewUser("1", "alina.frames", "Alina Moreno", { isVerified: true }),
-  _createPreviewUser("2", "brassandbone", "Theo Walsh", { isPrivate: true }),
-  _createPreviewUser("3", "citrus.archive", "Mara Kim", { followsViewer: true }),
-  _createPreviewUser("4", "dawnledger", "Jon Bell", { isPrivate: true }),
-  _createPreviewUser("5", "elias.market", "Elias Noor", { isVerified: true }),
-  _createPreviewUser("6", "fieldnotes.studio", "Nadia Reyes"),
-  _createPreviewUser("7", "glint.supply", "Remy Park", { followsViewer: true }),
-  _createPreviewUser("8", "harbor.sequence", "Ivy Chen", { isPrivate: true }),
-  _createPreviewUser("9", "inkline.daily", "Sofia Grant"),
-  _createPreviewUser("10", "juniper.signal", "Cal Reed", { isVerified: true }),
-  _createPreviewUser("11", "keystone.labs", "Mina Torres"),
-  _createPreviewUser("12", "lowlight.club", "Owen Voss", { isPrivate: true }),
+  _createPreviewUser('1', 'alina.frames', 'Alina Moreno', { isVerified: true }),
+  _createPreviewUser('2', 'brassandbone', 'Theo Walsh', { isPrivate: true }),
+  _createPreviewUser('3', 'citrus.archive', 'Mara Kim', { followsViewer: true }),
+  _createPreviewUser('4', 'dawnledger', 'Jon Bell', { isPrivate: true }),
+  _createPreviewUser('5', 'elias.market', 'Elias Noor', { isVerified: true }),
+  _createPreviewUser('6', 'fieldnotes.studio', 'Nadia Reyes'),
+  _createPreviewUser('7', 'glint.supply', 'Remy Park', { followsViewer: true }),
+  _createPreviewUser('8', 'harbor.sequence', 'Ivy Chen', { isPrivate: true }),
+  _createPreviewUser('9', 'inkline.daily', 'Sofia Grant'),
+  _createPreviewUser('10', 'juniper.signal', 'Cal Reed', { isVerified: true }),
+  _createPreviewUser('11', 'keystone.labs', 'Mina Torres'),
+  _createPreviewUser('12', 'lowlight.club', 'Owen Voss', { isPrivate: true }),
 ];
-
-// pause
-let scanningPaused = false;
-
-function pauseScan() {
-  scanningPaused = !scanningPaused;
-}
-
 
 function App() {
   const [state, setState] = useState<State>({
     ...(
-      isLocalPreview && new URLSearchParams(location.search).get("preview") === "scanning"
+      isLocalPreview && new URLSearchParams(location.search).get('preview') === 'scanning'
         ? {
-          status: "scanning",
+          status: 'scanning',
           page: 1,
-          searchTerm: "",
-          currentTab: "non_whitelisted",
+          searchTerm: '',
+          currentTab: 'non_whitelisted',
           percentage: 100,
           results: _getPreviewUsers(),
           selectedResults: _getPreviewUsers().slice(0, 3),
@@ -116,13 +107,27 @@ function App() {
             showWithOutProfilePicture: true,
           },
         } as State
-        : { status: "initial" as const }
+        : { status: 'initial' as const }
     ),
   });
 
   const [toast, setToast] = useState<{ readonly show: false } | { readonly show: true; readonly text: string }>({
     show: false,
   });
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [scanningPaused, setScanningPaused] = useState(false);
+  const scanningPausedRef = useRef(false);
+  const appContentRef = useRef<HTMLDivElement>(null);
+  const settingsButtonRef = useRef<HTMLButtonElement>(null);
+  const wasSettingsOpenRef = useRef(false);
+
+  const closeSidebar = useCallback(() => setIsSidebarOpen(false), []);
+  const toggleSidebar = useCallback(() => setIsSidebarOpen(open => !open), []);
+  const pauseScan = useCallback(() => {
+    scanningPausedRef.current = !scanningPausedRef.current;
+    setScanningPaused(scanningPausedRef.current);
+  }, []);
 
   const [timings, setTimings] = useState<Timings>(() => {
     const storedTimings = loadTimings();
@@ -140,14 +145,51 @@ function App() {
     saveTimings(timings);
   }, [timings]);
 
+  useEffect(() => {
+    closeSidebar();
+    if (state.status !== 'scanning') {
+      scanningPausedRef.current = false;
+      setScanningPaused(false);
+    }
+  }, [closeSidebar, state.status]);
+
+  useEffect(() => {
+    const appContent = appContentRef.current;
+    if (!appContent) {
+      return;
+    }
+    if (settingsOpen) {
+      appContent.setAttribute('inert', '');
+      appContent.setAttribute('aria-hidden', 'true');
+    } else {
+      appContent.removeAttribute('inert');
+      appContent.removeAttribute('aria-hidden');
+      if (wasSettingsOpenRef.current) {
+        settingsButtonRef.current?.focus();
+      }
+    }
+    wasSettingsOpenRef.current = settingsOpen;
+    return () => {
+      appContent.removeAttribute('inert');
+      appContent.removeAttribute('aria-hidden');
+    };
+  }, [settingsOpen]);
+
+  useEffect(() => {
+    document.body.style.overflow = isSidebarOpen ? 'hidden' : '';
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [isSidebarOpen]);
+
 
   let isActiveProcess: boolean;
   switch (state.status) {
-    case "initial":
+    case 'initial':
       isActiveProcess = false;
       break;
-    case "scanning":
-    case "unfollowing":
+    case 'scanning':
+    case 'unfollowing':
       isActiveProcess = state.percentage < 100;
       break;
     default:
@@ -155,16 +197,16 @@ function App() {
   }
 
   const onScan = async () => {
-    if (state.status !== "initial") {
+    if (state.status !== 'initial') {
       return;
     }
     if (isLocalPreview) {
       const previewUsers = _getPreviewUsers();
       setState({
-        status: "scanning",
+        status: 'scanning',
         page: 1,
-        searchTerm: "",
-        currentTab: "non_whitelisted",
+        searchTerm: '',
+        currentTab: 'non_whitelisted',
         percentage: 100,
         results: previewUsers,
         selectedResults: previewUsers.slice(0, 3),
@@ -181,10 +223,10 @@ function App() {
     }
     const whitelistedResults = loadWhitelist();
     setState({
-      status: "scanning",
+      status: 'scanning',
       page: 1,
-      searchTerm: "",
-      currentTab: "non_whitelisted",
+      searchTerm: '',
+      currentTab: 'non_whitelisted',
       percentage: 0,
       results: [],
       selectedResults: [],
@@ -200,11 +242,11 @@ function App() {
   };
 
   const handleScanFilter = (e: ChangeEvent<HTMLInputElement>) => {
-    if (state.status !== "scanning") {
+    if (state.status !== 'scanning') {
       return;
     }
     if (state.selectedResults.length > 0) {
-      if (!confirm("Changing filter options will clear selected users")) {
+      if (!confirm('Changing filter options will clear selected users')) {
         // Force re-render. Bit of a hack but had an issue where the checkbox state was still
         // changing in the UI even even when not confirming. So updating the state fixes this
         // by synchronizing the checkboxes with the filter statuses in the state.
@@ -225,7 +267,7 @@ function App() {
   };
 
   const handleUnfollowFilter = (e: ChangeEvent<HTMLInputElement>) => {
-    if (state.status !== "unfollowing") {
+    if (state.status !== 'unfollowing') {
       return;
     }
     setState({
@@ -238,7 +280,7 @@ function App() {
   };
 
   const toggleUser = (newStatus: boolean, user: UserNode) => {
-    if (state.status !== "scanning") {
+    if (state.status !== 'scanning') {
       return;
     }
     if (newStatus) {
@@ -255,7 +297,7 @@ function App() {
   };
 
   const toggleAllUsers = (e: ChangeEvent<HTMLInputElement>) => {
-    if (state.status !== "scanning") {
+    if (state.status !== 'scanning') {
       return;
     }
     const displayed = getUsersForDisplay(
@@ -283,7 +325,7 @@ function App() {
 
   // it will work the same as toggleAllUsers, but it will select everyone on the current page.
   const toggleCurrentePageUsers = (e: ChangeEvent<HTMLInputElement>) => {
-    if (state.status !== "scanning") {
+    if (state.status !== 'scanning') {
       return;
     }
     const pageUsers = getCurrentPageUnfollowers(
@@ -314,7 +356,7 @@ function App() {
 
   const onWhitelistUpdate = (updatedWhitelist: readonly UserNode[]) => {
     saveWhitelist(updatedWhitelist);
-    if (state.status === "scanning") {
+    if (state.status === 'scanning') {
       setState({
         ...state,
         whitelistedResults: updatedWhitelist,
@@ -338,14 +380,14 @@ function App() {
       // For IE and Firefox prior to version 4
       // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
       if (e) {
-        e.returnValue = "Changes you made may not be saved.";
+        e.returnValue = 'Changes you made may not be saved.';
       }
 
       // For Safari
-      return "Changes you made may not be saved.";
+      return 'Changes you made may not be saved.';
     };
-    window.addEventListener("beforeunload", onBeforeUnload);
-    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
   }, [isActiveProcess, state]);
 
   useEffect(() => {
@@ -374,7 +416,7 @@ function App() {
       let scrollCycle = 0;
       let totalUsersFetched = 0;
 
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition, no-constant-condition
       while (true) {
         let page;
         try {
@@ -389,7 +431,7 @@ function App() {
         onPageUsers(pageUsers);
 
         setState(prevState => {
-          if (prevState.status !== "scanning") {
+          if (prevState.status !== 'scanning') {
             return prevState;
           }
           const rangeSize = progressRangeEnd - progressRangeStart;
@@ -412,9 +454,9 @@ function App() {
         maxId = page.next_max_id;
 
         // Pause scanning if user requested so.
-        while (scanningPaused) {
+        while (scanningPausedRef.current) {
           await sleep(1000);
-          console.info("Scan paused");
+          console.info('Scan paused');
         }
 
         // Human-like behavior: Micro-pause between fetching chunks
@@ -442,7 +484,7 @@ function App() {
       }
 
       setState(prevState => {
-        if (prevState.status !== "scanning") {
+        if (prevState.status !== 'scanning') {
           return prevState;
         }
         return {
@@ -455,7 +497,7 @@ function App() {
     };
 
     const scan = async () => {
-      if (state.status !== "scanning" || isLocalPreview) {
+      if (state.status !== 'scanning' || isLocalPreview) {
         return;
       }
 
@@ -463,7 +505,7 @@ function App() {
       // We push directly into followingUsers to avoid allocating new arrays on every page.
       const followingUsers: RawFriendshipUser[] = [];
       const followingCompleted = await fetchList(
-        "following",
+        'following',
         FOLLOWING_PAGE_SAFETY_LIMIT,
         0,
         45,
@@ -476,7 +518,7 @@ function App() {
       if (!followingCompleted && followingUsers.length === 0) {
         setToast({
           show: true,
-          text: "Scan failed: could not load your following list from Instagram.",
+          text: 'Scan failed: could not load your following list from Instagram.',
         });
         return;
       }
@@ -486,7 +528,7 @@ function App() {
       // immediately to minimize memory usage.
       const followerIds = new Set<string>();
       const followersCompleted = await fetchList(
-        "followers",
+        'followers',
         FOLLOWERS_PAGE_SAFETY_LIMIT,
         45,
         95,
@@ -504,7 +546,7 @@ function App() {
       );
 
       setState(prevState => {
-        if (prevState.status !== "scanning") {
+        if (prevState.status !== 'scanning') {
           return prevState;
         }
         return {
@@ -514,11 +556,11 @@ function App() {
         };
       });
 
-      let toastMessage = "Scanning completed!";
+      let toastMessage = 'Scanning completed!';
       if (!followingCompleted && !followersCompleted) {
         toastMessage = `Partial scan: loaded ${followingUsers.length} accounts, but scan was interrupted.`;
       } else if (!followersCompleted) {
-        toastMessage = "Warning: Followers list was interrupted. Accounts that follow you may appear as non-followers.";
+        toastMessage = 'Warning: Followers list was interrupted. Accounts that follow you may appear as non-followers.';
       } else if (!followingCompleted) {
         toastMessage = `Partial scan: loaded ${followingUsers.length} followed accounts before scan stopped.`;
       }
@@ -535,13 +577,13 @@ function App() {
 
   useEffect(() => {
     const unfollow = async () => {
-      if (state.status !== "unfollowing" || isLocalPreview) {
+      if (state.status !== 'unfollowing' || isLocalPreview) {
         return;
       }
 
-      const csrftoken = getCookie("csrftoken");
+      const csrftoken = getCookie('csrftoken');
       if (csrftoken === null) {
-        throw new Error("csrftoken cookie is null");
+        throw new Error('csrftoken cookie is null');
       }
 
       let counter = 0;
@@ -553,15 +595,15 @@ function App() {
         try {
           await fetch(unfollowUserUrlGenerator(user.id), {
             headers: {
-              "content-type": "application/x-www-form-urlencoded",
-              "x-csrftoken": csrftoken,
+              'content-type': 'application/x-www-form-urlencoded',
+              'x-csrftoken': csrftoken,
             },
-            method: "POST",
-            mode: "cors",
-            credentials: "include",
+            method: 'POST',
+            mode: 'cors',
+            credentials: 'include',
           });
           setState(prevState => {
-            if (prevState.status !== "unfollowing") {
+            if (prevState.status !== 'unfollowing') {
               return prevState;
             }
             return {
@@ -579,7 +621,7 @@ function App() {
         } catch (e) {
           console.error(e);
           setState(prevState => {
-            if (prevState.status !== "unfollowing") {
+            if (prevState.status !== 'unfollowing') {
               return prevState;
             }
             return {
@@ -618,11 +660,11 @@ function App() {
 
   let markup: React.JSX.Element;
   switch (state.status) {
-    case "initial":
-      markup = <NotSearching onScan={onScan}></NotSearching>;
+    case 'initial':
+      markup = <NotSearching onScan={onScan} />;
       break;
 
-    case "scanning": {
+    case 'scanning': {
       markup = <Searching
         state={state}
         handleScanFilter={handleScanFilter}
@@ -630,52 +672,60 @@ function App() {
         pauseScan={pauseScan}
         setState={setState}
         scanningPaused={scanningPaused}
-        UserCheckIcon={UserCheckIcon}
-        UserUncheckIcon={UserUncheckIcon}
-      ></Searching>;
+        toggleAllUsers={toggleAllUsers}
+        toggleCurrentPageUsers={toggleCurrentePageUsers}
+        isSidebarOpen={isSidebarOpen}
+        onCloseSidebar={closeSidebar}
+       />;
       break;
     }
 
-    case "unfollowing":
+    case 'unfollowing':
       markup = <Unfollowing
         state={state}
         handleUnfollowFilter={handleUnfollowFilter}
-      ></Unfollowing>;
+       />;
       break;
 
     default:
       assertUnreachable(state);
   }
 
-  const showScanWarning = state.status === "scanning" && state.results.length === 0;
-
   return (
-    <main id="main" role="main" className={`iu ${showScanWarning ? "has-scan-warning" : ""}`}>
-      <section className="overlay">
+    <div className='iu'>
+      <div ref={appContentRef} className='iu-shell'>
         <Toolbar
           state={state}
           setState={setState}
           isActiveProcess={isActiveProcess}
-          toggleAllUsers={toggleAllUsers}
-          toggleCurrentePageUsers={toggleCurrentePageUsers}
-          setTimings={setTimings}
-          currentTimings={timings}
-          whitelistedUsers={state.status === "scanning" ? state.whitelistedResults : loadWhitelist()}
-          onWhitelistUpdate={onWhitelistUpdate}
-        ></Toolbar>
+          isSidebarOpen={isSidebarOpen}
+          settingsButtonRef={settingsButtonRef}
+          onToggleSidebar={toggleSidebar}
+          onOpenSettings={() => setSettingsOpen(true)}
+        />
 
-        {markup}
+        <main id='main'>{markup}</main>
 
         {toast.show && <Toast show={toast.show} message={toast.text} onClose={() => setToast({ show: false })} />}
-      </section>
-    </main>
+      </div>
+
+      {settingsOpen && (
+        <SettingMenu
+          setSettingState={setSettingsOpen}
+          currentTimings={timings}
+          setTimings={setTimings}
+          whitelistedUsers={state.status === 'scanning' ? state.whitelistedResults : loadWhitelist()}
+          onWhitelistUpdate={onWhitelistUpdate}
+        />
+      )}
+    </div>
   );
 }
 
 if (location.hostname !== INSTAGRAM_HOSTNAME && !isLocalPreview) {
-  alert("Can be used only on Instagram routes");
+  alert('Can be used only on Instagram routes');
 } else {
-  document.title = "InstagramUnfollowers";
-  document.body.innerHTML = "";
+  document.title = 'InstagramUnfollowers';
+  document.body.innerHTML = '';
   render(<App />, document.body);
 }

@@ -1,152 +1,139 @@
-import React, { useRef, useState } from "react";
-import { UserNode } from "../model/user";
-import { exportWhitelist, importWhitelist, clearWhitelist, mergeWhitelists } from "../utils/whitelist-manager";
+import React, { FC, useRef, useState } from 'react';
+import { UserNode } from '../model/user';
+import { clearWhitelist, exportWhitelist, importWhitelist, mergeWhitelists } from '../utils/whitelist-manager';
+import { DownloadIcon, TrashIcon, UploadIcon } from './icons/Icons';
 
 interface WhitelistManagerProps {
-  whitelistedUsers: readonly UserNode[];
-  onWhitelistUpdate: (users: readonly UserNode[]) => void;
+  readonly whitelistedUsers: readonly UserNode[];
+  readonly onWhitelistUpdate: (users: readonly UserNode[]) => void;
 }
 
-export const WhitelistManager = ({ whitelistedUsers, onWhitelistUpdate }: WhitelistManagerProps) => {
+export const WhitelistManager: FC<WhitelistManagerProps> = ({ whitelistedUsers, onWhitelistUpdate }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [importMode, setImportMode] = useState<"replace" | "merge">("merge");
-  const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
+  const [importMode, setImportMode] = useState<'replace' | 'merge'>('merge');
+  const [message, setMessage] = useState<{ readonly type: 'success' | 'error'; readonly text: string } | null>(null);
+
+  const flash = (type: 'success' | 'error', text: string, ms = 4000) => {
+    setMessage({ type, text });
+    setTimeout(() => setMessage(null), ms);
+  };
 
   const handleExport = () => {
     exportWhitelist(whitelistedUsers);
-    setMessage({ type: "success", text: `Exported ${whitelistedUsers.length} users successfully` });
-    setTimeout(() => setMessage(null), 3000);
-  };
-
-  const handleImportClick = () => {
-    fileInputRef.current?.click();
+    flash('success', `Exported ${whitelistedUsers.length} accounts`);
   };
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.currentTarget.files?.[0];
-    if (!file) return;
-
+    if (!file) {
+      return;
+    }
     importWhitelist(
       file,
-      (importedUsers) => {
-        let finalUsers: readonly UserNode[];
-        
-        if (importMode === "merge") {
-          finalUsers = mergeWhitelists(whitelistedUsers, importedUsers);
-          const newUsersCount = finalUsers.length - whitelistedUsers.length;
-          setMessage({ 
-            type: "success", 
-            text: `Merged successfully! Added ${newUsersCount} new users (${importedUsers.length} imported, ${importedUsers.length - newUsersCount} duplicates skipped)` 
-          });
+      importedUsers => {
+        if (importMode === 'merge') {
+          const merged = mergeWhitelists(whitelistedUsers, importedUsers);
+          const added = merged.length - whitelistedUsers.length;
+          onWhitelistUpdate(merged);
+          flash('success', `Merged — ${added} new account${added === 1 ? '' : 's'} added`, 5000);
         } else {
-          finalUsers = importedUsers;
-          setMessage({ 
-            type: "success", 
-            text: `Replaced whitelist with ${importedUsers.length} users` 
-          });
+          onWhitelistUpdate(importedUsers);
+          flash('success', `Replaced whitelist with ${importedUsers.length} accounts`, 5000);
         }
-        
-        onWhitelistUpdate(finalUsers);
-        setTimeout(() => setMessage(null), 5000);
       },
-      (errorMessage) => {
-        setMessage({ type: "error", text: errorMessage });
-        setTimeout(() => setMessage(null), 5000);
-      }
+      errorMessage => flash('error', errorMessage, 5000),
     );
-
-    // Reset file input
-    event.currentTarget.value = "";
+    event.currentTarget.value = '';
   };
 
   const handleClear = () => {
-    clearWhitelist();
+    if (!clearWhitelist()) {
+      return;
+    }
     onWhitelistUpdate([]);
-    setMessage({ type: "success", text: "Whitelist cleared successfully" });
-    setTimeout(() => setMessage(null), 3000);
+    flash('success', 'Whitelist cleared');
   };
 
+  const isEmpty = whitelistedUsers.length === 0;
+
   return (
-    <div className="whitelist-manager">
-      <div className="whitelist-header">
-        <h4>Whitelist Management</h4>
-        <span className="whitelist-count">
-          {whitelistedUsers.length} {whitelistedUsers.length === 1 ? "user" : "users"}
+    <div className='iu-whitelist'>
+      <div className='iu-whitelist__head'>
+        <h4 className='iu-section-title'>Whitelist</h4>
+        <span className='iu-badge'>
+          {whitelistedUsers.length} account{whitelistedUsers.length === 1 ? '' : 's'}
         </span>
       </div>
 
-      {message && (
-        <div className={`whitelist-message ${message.type === "error" ? "error" : "success"}`}>
-          {message.text}
-        </div>
-      )}
+      <div
+        className={message ? `iu-banner iu-banner--${message.type}` : 'iu-vh'}
+        role='status'
+        aria-live='polite'
+        aria-atomic='true'
+      >
+        {message?.text}
+      </div>
 
-      <div className="whitelist-actions">
-        <button 
-          className="btn btn-export" 
-          onClick={handleExport}
-          disabled={whitelistedUsers.length === 0}
-          title={whitelistedUsers.length === 0 ? "No users to export" : "Export whitelist to JSON file"}
-        >
-          📥 Export Whitelist
-        </button>
+      <button
+        type='button'
+        className='iu-btn iu-btn--soft iu-whitelist__btn'
+        onClick={handleExport}
+        disabled={isEmpty}
+      >
+        <DownloadIcon size={16} /> Export whitelist
+      </button>
 
-        <div className="import-section">
-          <div className="import-mode">
-            <label>
-              <input
-                type="radio"
-                name="importMode"
-                value="merge"
-                checked={importMode === "merge"}
-                onChange={() => setImportMode("merge")}
-              />
-              Merge (add to existing)
-            </label>
-            <label>
-              <input
-                type="radio"
-                name="importMode"
-                value="replace"
-                checked={importMode === "replace"}
-                onChange={() => setImportMode("replace")}
-              />
-              Replace (overwrite)
-            </label>
-          </div>
-
-          <button 
-            className="btn btn-import" 
-            onClick={handleImportClick}
-            title="Import whitelist from JSON file"
-          >
-            📤 Import Whitelist
-          </button>
+      <div className='iu-segment' role='radiogroup' aria-label='Import mode'>
+        <label className={`iu-segment__opt${importMode === 'merge' ? ' is-active' : ''}`}>
           <input
-            ref={fileInputRef}
-            type="file"
-            accept=".json"
-            onChange={handleFileChange}
-            style={{ display: "none" }}
+            type='radio'
+            className='iu-vh'
+            name='iu-import-mode'
+            checked={importMode === 'merge'}
+            onChange={() => setImportMode('merge')}
           />
-        </div>
-
-        <button 
-          className="btn btn-clear" 
-          onClick={handleClear}
-          disabled={whitelistedUsers.length === 0}
-          title={whitelistedUsers.length === 0 ? "Whitelist is empty" : "Clear all whitelist data"}
-        >
-          🗑️ Clear Whitelist
-        </button>
+          Merge
+        </label>
+        <label className={`iu-segment__opt${importMode === 'replace' ? ' is-active' : ''}`}>
+          <input
+            type='radio'
+            className='iu-vh'
+            name='iu-import-mode'
+            checked={importMode === 'replace'}
+            onChange={() => setImportMode('replace')}
+          />
+          Replace
+        </label>
       </div>
 
-      <div className="whitelist-info">
-        <p className="info-text">
-          <strong>💡 Tip:</strong> Export your whitelist to save it as a backup. 
-          You can import it later to restore your saved users.
-        </p>
-      </div>
+      <button
+        type='button'
+        className='iu-btn iu-btn--soft iu-whitelist__btn'
+        onClick={() => fileInputRef.current?.click()}
+      >
+        <UploadIcon size={16} /> Import whitelist
+      </button>
+      <input
+        ref={fileInputRef}
+        type='file'
+        accept='.json'
+        onChange={handleFileChange}
+        style={{ display: 'none' }}
+      />
+
+      <button
+        type='button'
+        className='iu-btn iu-btn--soft iu-whitelist__btn iu-whitelist__btn--danger'
+        onClick={handleClear}
+        disabled={isEmpty}
+      >
+        <TrashIcon size={16} /> Clear whitelist
+      </button>
+
+      <p className='iu-whitelist__tip'>
+        Whitelisted accounts stay out of the unfollow list. Export yours to keep a backup you can
+        import on any device.
+      </p>
     </div>
   );
 };
